@@ -46,6 +46,7 @@ jobs:
         with:
           name: tz-jobs-output
           path: |
+            jobs.csv
             scraped_jobs.xlsx
             scraped_jobs.csv
             scraped_jobs.json
