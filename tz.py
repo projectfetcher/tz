@@ -214,6 +214,20 @@ SESSION.headers.update({
 # ----------------------------------------------------------------------------
 # HTTP
 # ----------------------------------------------------------------------------
+
+
+def application_markup(value):
+    from html import escape
+
+    value = str(value or "").strip()
+    if re.fullmatch(r"[\w.+%\-]+@[\w.\-]+\.[A-Za-z]{2,}", value):
+        target, label = f"mailto:{value}", "Email your application"
+    elif re.fullmatch(r"https?://[^\s/]+(?:/[^\s]*)?", value):
+        target, label = value, "Open the application page"
+    else:
+        return ""
+    return f'<p><strong>How to apply</strong><br><a href="{escape(target, quote=True)}">{label}</a></p>'
+
 def decode_response(r):
     """Response body as text: UTF-8 first, then whatever encoding it looks like."""
     raw = r.content
@@ -2643,7 +2657,7 @@ def post_job_to_wordpress(job):
     type_id = wp_term_id(f"{WP_BASE}/job_listing_type", job_type.replace("-", " ").title())
 
     payload = {
-        "title": title, "slug": slug, "content": description, "status": "publish",
+        "title": title, "slug": slug, "content": description + application_markup(application), "status": "publish",
         "featured_media": attachment_id or 0,
         "meta": {
             "_job_title": title,
