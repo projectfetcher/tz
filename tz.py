@@ -144,6 +144,8 @@ WP_USER     = os.environ.get("WP_USERNAME", "")
 WP_PASSWORD = os.environ.get("WP_APP_PASSWORD", "")
 INTERNAL_BOT_KEY = os.environ.get("INTERNAL_BOT_KEY", "")
 WP_BASE      = WP_URL.strip().rstrip("/")
+if WP_BASE and not WP_BASE.endswith("/wp-json/wp/v2"):
+    WP_BASE += "/wp-json/wp/v2"
 WP_JOBS_URL  = f"{WP_BASE}/job-listings"
 WP_MEDIA_URL = f"{WP_BASE}/media"
 WP_VERIFY    = os.environ.get("WP_VERIFY_SSL", "0") == "1"
@@ -2500,6 +2502,14 @@ def mark_seen(entry):
 
 
 def append_csv(row):
+    columns = ['Job Title', 'Job Type', 'Job Qualifications', 'Job Experience', 'Job Location', 'Job Field', 'Date Posted', 'Deadline', 'Job Description', 'Application', 'Company URL', 'Company Name', 'Company Logo', 'Company Industry', 'Company Founded', 'Company Type', 'Company Website', 'Company Address', 'Company Details', 'Job URL', 'Estimated Deadline', 'Salary Range']
+    record = {column: row.get(column, "") for column in columns}
+    record["Company URL"] = row.get("Company URL") or row.get("Company Url", "")
+    with open("jobs.csv", "a", newline="", encoding="utf-8") as output:
+        writer = csv.DictWriter(output, fieldnames=columns)
+        if output.tell() == 0:
+            writer.writeheader()
+        writer.writerow(record)
     # an older run may have written different columns: set that file aside
     if os.path.exists(CSV_FILE) and os.path.getsize(CSV_FILE) > 0:
         with open(CSV_FILE, encoding="utf-8-sig") as f:
@@ -2906,6 +2916,8 @@ def parse_sources(argv):
 
 
 def main():
+    with open("jobs.csv", "w", newline="", encoding="utf-8") as output:
+        csv.writer(output).writerow(['Job Title', 'Job Type', 'Job Qualifications', 'Job Experience', 'Job Location', 'Job Field', 'Date Posted', 'Deadline', 'Job Description', 'Application', 'Company URL', 'Company Name', 'Company Logo', 'Company Industry', 'Company Founded', 'Company Type', 'Company Website', 'Company Address', 'Company Details', 'Job URL', 'Estimated Deadline', 'Salary Range'])
     keys = parse_sources(sys.argv[1:])
     print("=" * 70)
     print(f"  JOBS SCRAPER  ->  {', '.join(SOURCES[k]['name'] for k in keys)}")
